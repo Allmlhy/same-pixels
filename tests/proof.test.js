@@ -6,7 +6,7 @@ const {join} = require('node:path');
 const {tmpdir} = require('node:os');
 const {mkdtempSync, rmSync, writeFileSync} = require('node:fs');
 const {analyze, example} = require('../engine');
-const {toCSV} = require('../data');
+const {readCSV,fromRows,toCSV} = require('../data');
 const python=['python3','python'].find(command=>spawnSync(command,['--version']).status===0);
 const opts={skip:python ? false : 'Python 3 required for independent verification'};
 function check(proof,args=[]) {
@@ -42,4 +42,23 @@ test('an individually downloaded CSV must match the claimed endpoint',opts,()=>{
     assert.equal(r.status,0,r.stderr);
     assert.equal(check(proof,['--min-csv',path]).status,1);
   } finally { rmSync(dir,{recursive:true,force:true}); }
+});
+
+test('the proof must match both histograms and support of an independent input',opts,()=>{
+  const dir=mkdtempSync(join(tmpdir(),'pixel-source-'));
+  const src=join(dir,'source.csv');
+  const args=['--source',src,'--header','--columns','2','3'];
+  const input='tag,x,y\n"a,b",1e-2,5\nb,2,6\nc,.01,6\nd,2,5\ne,.01,5\nf,2,6\n';
+  const solved=analyze(fromRows(readCSV(input),1,2,true).problem);
+  try{
+    writeFileSync(src,input);
+    const run=check(solved,args);
+    assert.equal(run.status,0,run.stderr);
+    assert.match(run.stdout,/source=/);
+    writeFileSync(src,input.replace('a,b",1e-2,5','a,b",1e-2,6'));
+    assert.equal(check(solved,args).status,1);
+    writeFileSync(src,input.replace('c,.01,6','c,.01,5').replace('d,2,5','d,2,6'));
+    assert.equal(check(solved,args).status,1);
+    assert.equal(check(analyze(example()),args).status,1);
+  }finally{rmSync(dir,{recursive:true,force:true});}
 });

@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """Check Same Pixels integer witnesses and dual bounds. No optimizer or packages."""
 import argparse
+import csv
 import json
 import math
 import re
 import sys
 from collections import Counter
+from fractions import Fraction
 from pathlib import Path
 
 
@@ -56,6 +58,42 @@ def verify_csv(path, expected):
             check(expected[key] > 0, f"unexpected CSV pair on line {index}")
             expected[key] -= 1
     check(not any(expected.values()), "missing CSV pairs")
+
+
+def verify_source(args, x, y, rows, cols, mask):
+    """Bind the problem to independent observations, without assuming their order."""
+    check(Path(args.source).stat().st_size <= 8*1024*1024, "source exceeds 8 MiB")
+    first, second = args.columns
+    check(min(first, second) >= 1 and first != second, "use two distinct 1-based columns")
+    decimal = re.compile(r"[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[Ee][+-]?[0-9]{1,2})?")
+    def read(value):
+        value = value.strip()
+        check(len(value) <= 64 and decimal.fullmatch(value), "bad source number")
+        ticks = Fraction(value) * 10**9
+        check(ticks.denominator == 1, "unsupported source precision")
+        return ticks.numerator
+
+    values = Counter()
+    width = None
+    number = 0
+    with open(args.source, encoding="utf-8-sig", newline="") as f:
+        for record in csv.reader(f, delimiter=args.delimiter, strict=True):
+            if not record or (len(record) == 1 and not record[0].strip()):
+                continue
+            if width is None:
+                width = len(record)
+                check(max(first, second) <= width <= 64, "source column count")
+                if args.header:
+                    continue
+            check(len(record) == width, "ragged source")
+            number += 1
+            check(number <= 100000, "source too large")
+            values[read(record[first-1]), read(record[second-1])] += 1
+    occupied = {(a,b) for i,a in enumerate(x) for j,b in enumerate(y) if mask[i][j]}
+    check(set(values) == occupied, "source contains different occupied pairs")
+    check([sum(values[a,b] for b in y) for a in x] == rows, "source X totals differ")
+    check([sum(values[a,b] for a in x) for b in y] == cols, "source Y totals differ")
+    return sum(a*b*k for (a,b),k in values.items())
 
 
 def verify(proof, args):
@@ -114,6 +152,10 @@ def verify(proof, args):
         if getattr(args, name+"_csv"):
             verify_csv(getattr(args, name+"_csv"), pairs)
         results.append(f"{name}={r:+.12g}")
+    if args.source:
+        product = verify_source(args, x, y, rows, cols, mask)
+        r = (n*product-sx*sy)/math.sqrt(radicand)
+        results.append(f"source={r:+.12g}")
     return f"PASS  n={n}  occupied={sum(map(sum, mask))}  " + "  ".join(results)
 
 
@@ -122,7 +164,13 @@ def main():
     parser.add_argument("proof", help="JSON certificate file, or - for stdin")
     parser.add_argument("--min-csv")
     parser.add_argument("--max-csv")
+    parser.add_argument("--source", help="original CSV to check against the proof")
+    parser.add_argument("--columns", nargs=2, type=int, default=[1,2], metavar=("X","Y"))
+    parser.add_argument("--header", action="store_true", help="skip the first record in --source")
+    parser.add_argument("--delimiter", choices=[",", ";", "tab"], default=",")
     args = parser.parse_args()
+    if args.delimiter == "tab":
+        args.delimiter = "\t"
     limit = 1024*1024
     try:
         if args.proof == "-":
@@ -133,7 +181,7 @@ def main():
         check(len(raw) <= limit, "proof exceeds 1 MiB")
         proof = json.loads(raw.decode("utf-8-sig"), object_pairs_hook=unique)
         print(verify(proof, args))
-    except (OSError, ValueError, KeyError, TypeError, RecursionError, ArithmeticError) as exc:
+    except (OSError, ValueError, KeyError, TypeError, RecursionError, ArithmeticError, csv.Error) as exc:
         print(f"FAIL  {exc}", file=sys.stderr)
         return 1
     return 0
