@@ -39,7 +39,7 @@ The verifier checks W, its margins and its support. On each allowed cell, it che
 
 Our residual allocation attains equality. Adding the mandatory cost Σ cᵢⱼ Mᵢⱼ gives the full signed optimum. No alternative can improve it. A small, self-contained certificate thus suffices even if the solver is untrusted.
 
-The JSON format `same-pixels/v1` stores the decimal scale, sorted integer tick strings, integer margins, a Boolean mask, and two witnesses. The first matrix index denotes X and the second Y. Each witness holds counts, label strings u and v, unsigned-objective convention `cost = T` for both sides, `numerator = N`, `radicand = D`, and an approximate r. The approximate field is checked with relative tolerance 10⁻¹⁴ in Python. Every proof inequality and objective equality is checked exactly.
+The JSON format `same-pixels/v1` stores the decimal scale, sorted integer tick strings, integer margins, a Boolean mask, and two witnesses. The first matrix index denotes X and the second Y. Each witness holds counts, label strings u and v, the original objective `cost = T` for both sides, `numerator = N`, `radicand = D`, and an approximate r. The approximate field is checked with relative tolerance 10⁻¹⁴ in Python. Every proof inequality and objective equality is checked exactly.
 
 ## The opening example
 
