@@ -81,3 +81,36 @@ test('certificate checks cover dual labels, counts and exact signed moments',()=
     assert.throws(()=>certify(a));
   }
 });
+
+test('all 512 patterns on a 3 by 3 grid agree with a multiset permutation oracle',()=>{
+  // Enumerate pairings of actual observations. No graph or flow operations here.
+  const rows=[4,3,2], cols=[2,4,3], x=[-3,0,7], y=[-5,2,11];
+  const left=rows.flatMap((n,i)=>Array(n).fill(i));
+  const remaining=cols.slice(), solutions=new Map();
+  function pair(index,bits,cost){
+    if(index===left.length){
+      const [low,high]=solutions.get(bits)??[Infinity,-Infinity];
+      solutions.set(bits,[Math.min(cost,low),Math.max(cost,high)]);
+      return;
+    }
+    const i=left[index];
+    for(let j=0;j<3;j++){
+      if(!remaining[j])continue;
+      remaining[j]--;
+      pair(index+1,bits|(1<<(3*i+j)),cost+x[i]*y[j]);
+      remaining[j]++;
+    }
+  }
+  pair(0,0,0);
+  assert.ok(solutions.size>0 && solutions.size<512);
+  for(let bits=0;bits<512;bits++){
+    const mask=x.map((_,i)=>y.map((_,j)=>Boolean(bits & (1<<(3*i+j)))));
+    const p={x:x.map(String),y:y.map(String),rows,cols,mask};
+    if(!solutions.has(bits)){
+      assert.throws(()=>analyze(p),/infeasible/,'pattern '+bits);
+      continue;
+    }
+    const {min,max}=analyze(p);
+    assert.deepEqual([Number(min.cost),Number(max.cost)],solutions.get(bits),'pattern '+bits);
+  }
+});

@@ -84,7 +84,9 @@ The solver provides row and column prices. Every allowed edge must satisfy a pri
 
 Input must be UTF-8, up to 8 MiB, 100,000 observations, 64 columns, one million fields and 4,096 UTF-16 code units per field. Ignore blank lines. Confirm the header and choose two distinct numeric columns. A numeric token accepts a sign, decimal point and optional one- or two-digit exponent. It must fit in 64 characters and be exactly representable in units of 10⁻⁹ with absolute value below 10¹⁸. Missing values, non-finite inputs and over-precision are rejected. Each selected variable needs 2–40 distinct values. Constant variables have undefined r. Continuous data with few repeats may have no flexibility.
 
-The suite includes exhaustive enumeration of all seven-observation 2 × 3 tables with positive margins, 200 deterministic transformation trials, a 100,000-row case, sub-nanounit rejection, large offsets, broken quoting, malformed bytes, disconnected and infeasible masks, zero endpoints, CSV round trips, deliberate certificate tampering, mismatched sources and binary mask comparisons. See [the tests](tests/).
+The suite enumerates every seven-observation 2 × 3 table with positive margins. A second oracle pairs nine individual observations with fixed histograms on a 3 × 3 grid. For all 512 possible patterns it checks feasibility and, whenever feasible, both endpoint costs. Neither enumeration uses a flow solver.
+
+[The tests](tests/) also cover 200 deterministic transformation trials, 100,000 rows, the 8 MiB and million-field boundaries, sub-nanounit rejection, large offsets, broken quoting, malformed bytes, disconnected graphs, zero endpoints, CSV round trips, deliberate certificate tampering, mismatched sources and distinct coordinates that collide at screen resolution.
 
 ## Design and AI disclosure
 

@@ -49,3 +49,22 @@ test('both witnesses round-trip without changing any margin, level or hidden cou
     }
   }
 });
+
+test('byte cap counts UTF-8 bytes, including when character count is much smaller',()=>{
+  const limit=8*1024*1024;
+  const bytes=new Uint8Array(limit+1).fill(65);
+  assert.equal(decode(bytes.subarray(0,limit)).length,limit);
+  assert.throws(()=>decode(bytes),/size/);
+  assert.throws(()=>readCSV('汉'.repeat(Math.ceil(limit/3))),/size/);
+  assert.throws(()=>readCSV('a'.repeat(limit+1)),/size/);
+});
+
+test('column, field length and total cell limits include their exact upper boundary',()=>{
+  const row=Array(64).fill('1').join(',')+'\n';
+  const block=row.repeat(15625);
+  assert.equal(readCSV(block).length,15625);
+  assert.throws(()=>readCSV(block+row),/wide/);
+  assert.throws(()=>readCSV('1,'+row),/wide/);
+  assert.equal(readCSV('a'.repeat(4096)+',2')[0][0].length,4096);
+  assert.throws(()=>readCSV('a'.repeat(4097)+',2'),/field/);
+});
