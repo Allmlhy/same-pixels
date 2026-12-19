@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="Explore hidden correlations in a scatterplot. Find exact Pearson bounds, download both datasets and verify a mathematical proof. Runs locally.">
+  <title>Same Pixels · The overplotting experiment</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23151c29'/%3E%3Cg fill='%2380aaff'%3E%3Ccircle cx='7' cy='25' r='4'/%3E%3Ccircle cx='25' cy='7' r='4'/%3E%3C/g%3E%3Cg fill='%23ff9779'%3E%3Ccircle cx='7' cy='7' r='4'/%3E%3Ccircle cx='25' cy='25' r='4'/%3E%3C/g%3E%3Ccircle cx='16' cy='16' r='4' fill='white'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <symbol viewBox="0 0 24 24" id="upload"><path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4M12 15V3m-5 5 5-5 5 5"/></symbol>
+  <symbol viewBox="0 0 24 24" id="save"><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3M12 3v12m-5-5 5 5 5-5"/></symbol>
+  <symbol viewBox="0 0 24 24" id="expand"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5M8 8l8 8m-8 0 8-8"/></symbol>
+  <symbol viewBox="0 0 24 24" id="pen"><path d="m4 15 12-12 5 5L9 20l-6 1Zm9-9 5 5M4 15l5 5"/></symbol>
+  <symbol viewBox="0 0 24 24" id="check"><path d="M12 2 3 6v5c0 6 6 10 9 11 3-1 9-5 9-11V6Zm-4 10 3 3 5-6"/></symbol>
+  <symbol viewBox="0 0 24 24" id="close"><path d="m5 5 14 14M5 19 19 5"/></symbol>
+  <symbol viewBox="0 0 24 24" id="table"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></symbol>
+  <symbol viewBox="0 0 24 24" id="chev"><path d="m6 9 6 6 6-6"/></symbol>
+</svg>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true">
+        <g fill="var(--a)"><circle cx="5" cy="27" r="4.5"/><circle cx="27" cy="5" r="4.5"/></g>
+        <g fill="var(--b)"><circle cx="5" cy="5" r="4.5"/><circle cx="27" cy="27" r="4.5"/></g>
+        <circle fill="currentColor" cx="16" cy="16" r="4.5"/>
+      </svg>
+      <b>Same <i>Pixels</i></b>
+    </div>
+    <nav>
+      <button id="about" class="link" data-zh="原理">How it works</button>
+      <button id="language" class="link" data-zh="EN">中文</button>
+      <button id="import" class="primary"><svg><use href="#upload"/></svg><span data-zh="导入 CSV">Import CSV</span></button>
+    </nav>
+  </header>
+  <main>
+    <noscript>Please enable JavaScript to compute the two datasets.</noscript>
+    <section class="intro">
+      <h1 id="headline"></h1>
+      <p id="context"></p>
+    </section>
+    <div class="tools">
+      <div class="left">
+        <select id="sample" aria-label="Example / 示例">
+          <option value="full" data-zh="全部评分组合">All rating pairs</option>
+          <option value="band" data-zh="分差最多 2 分">At most 2 apart</option>
+          <option value="line" data-zh="全在对角线上">Perfect agreement</option>
+          <option value="custom" id="custom" hidden disabled data-zh="自定义组合">Edited pairs</option>
+          <option value="file" id="fileOption" hidden data-zh="我的 CSV">My CSV</option>
+        </select>
+        <button id="edit"><svg><use href="#pen"/></svg><span data-zh="编辑散点">Edit dots</span></button>
+      </div>
+      <div id="modes" class="group" role="group" aria-label="View / 视图">
+        <button data-mode="raw" aria-pressed="true" data-zh="原始散点">Original</button>
+        <button data-mode="split" aria-pressed="false"><svg><use href="#expand"/></svg><span data-zh="展开重叠点">Reveal overlaps</span></button>
+        <button data-mode="counts" aria-pressed="false" data-zh="显示频数">Counts</button>
+      </div>
+    </div>
+    <section class="board" aria-label="Comparison / 对比">
+      <div class="plots">
+        <figure class="a">
+          <figcaption><div class="bound"><b>A</b><span data-zh="最高相关">Maximum</span></div><strong><i>r</i> <output id="rmax"></output></strong></figcaption>
+          <canvas id="maxPlot" role="img" aria-describedby="plotKey"></canvas>
+        </figure>
+        <figure class="b">
+          <figcaption><div class="bound"><b>B</b><span data-zh="最低相关">Minimum</span></div><strong><i>r</i> <output id="rmin"></output></strong></figcaption>
+          <canvas id="minPlot" role="img" aria-describedby="plotKey"></canvas>
+        </figure>
+      </div>
+      <div class="plotInfo">
+        <span id="plotKey"></span>
+        <span class="badge"><svg><use href="#check"/></svg><span id="pixels"></span></span>
+      </div>
+      <div class="result">
+        <div class="summary" aria-live="polite">
+          <strong id="finding"></strong>
+          <p id="reason"></p>
+        </div>
+        <div class="scale" id="scale" aria-label="Pearson r">
+          <div class="line"><span id="extent"></span><i class="marker a" id="high"></i><i class="marker b" id="low"></i><i id="actual" hidden></i></div>
+          <div class="ticks"><span>−1</span><span>0</span><span>+1</span></div>
+        </div>
+      </div>
+    </section>
+    <div class="actionRow">
+      <button id="tablesBtn" class="link" aria-controls="tables" aria-expanded="false"><svg><use href="#table"/></svg><span data-zh="查看数据">Inspect data</span><svg class="chev"><use href="#chev"/></svg></button>
+      <div class="right">
+        <button id="saveMax" class="a"><svg><use href="#save"/></svg><span>A · CSV</span></button>
+        <button id="saveMin" class="b"><svg><use href="#save"/></svg><span>B · CSV</span></button>
+        <button id="saveProof"><svg><use href="#save"/></svg><span data-zh="证明 JSON">Proof JSON</span></button>
+      </div>
+    </div>
+    <section id="tables" class="panel" hidden>
+      <div class="tableTools">
+        <div class="group" role="group" aria-label="Dataset / 数据集">
+          <button data-source="max">A</button><button data-source="min">B</button>
+          <button data-source="source" id="sourceBtn" hidden data-zh="原始输入">Input</button>
+        </div>
+        <button id="png"><svg><use href="#save"/></svg><span data-zh="导出频数图 PNG">Count plot · PNG</span></button>
+      </div>
+      <div class="scroll" id="freq"></div>
+      <p id="tableNote"></p>
+    </section>
+    <details id="proof">
+      <summary><svg><use href="#check"/></svg><span data-zh="如何证明这两个极值？">What proves these are the limits?</span><svg class="chev"><use href="#chev"/></svg></summary>
+      <div class="detailBody">
+        <p id="math"></p>
+        <div id="certs"></div>
+        <p data-zh="每个有点的位置先留一个样本，余下样本在固定行列总数下重新分配。两个解各有一组行列权重，对所有可行分配给出界限，并在当前解达到等号。">Reserve one observation at every visible pair. Reallocate the rest with fixed row and column totals. Each solution includes row and column weights that bound every feasible allocation, with equality at the displayed solution.</p>
+        <p data-zh="下载上方三个文件，在源码仓库中运行下面的命令。独立验证器只需要 Python 3。">Download the three files above. Run this in the source repository with the downloads in the same folder. The independent checker needs only Python 3.</p>
+        <code>python verify.py proof.json --max-csv maximum.csv --min-csv minimum.csv</code>
+      </div>
+    </details>
+    <p class="notice" id="status" role="status"></p>
+  </main>
+  <footer><span data-zh="仅在本机计算 · 数据不上传">Local computation · No data uploads</span><span>Code Olympics 2026　/　Precision</span></footer>
+</div>
+<dialog id="how" aria-labelledby="howTitle">
+  <button class="close" data-close aria-label="Close / 关闭"><svg><use href="#close"/></svg></button>
+  <h2 id="howTitle" data-zh="为什么图形相同，结论却相反？">How can identical plots disagree?</h2>
+  <h3 data-zh="01　一个点，可能是很多条记录">01　One dot can hide many observations</h3>
+  <p data-zh="在原始散点图中，同一坐标出现 1 次和 21 次的效果完全相同。选择「展开重叠点」查看每个位置的样本，或切换「显示频数」核对数字。">One opaque dot looks the same whether it was drawn once or 21 times. Choose Reveal overlaps to see the observations, or Counts to read the frequencies.</p>
+  <h3 data-zh="02　改变配对，保留两边的分数">02　Keep every score, change the pairing</h3>
+  <p data-zh="我们固定两个变量各自每个取值的频数，以及出现过的坐标集合。重新配对，寻找能达到的最大和最小 Pearson 相关系数。两端之间的数值不一定都能达到。">Each variable keeps exactly the same values and frequencies. The occupied coordinates stay fixed too. We change who gets paired with whom to maximize and minimize Pearson’s r. Intermediate values may be unattainable.</p>
+  <h3 data-zh="03　亲手测试">03　Challenge the result</h3>
+  <p data-zh="把示例切换到「分差最多 2 分」，或编辑散点。对自己的文件，导入 CSV 后选两列，检查原图掩盖了多少配对信息。">Try At most 2 apart, edit individual dots or import a CSV. Compare the original correlation with the extremes to see how much the opaque picture hides.</p>
+  <p class="note" data-zh="这是重叠信息损失的检验。它不能还原未知数据、判断因果、评估显著性或识别学术不端。仅约束完全相同的坐标，不合并因分辨率有限而碰巧重叠的点。">This measures information lost to overplotting. It cannot recover unknown data or establish causation, significance or misconduct. Only identical coordinates are grouped. Accidental collisions at screen resolution stay separate constraints.</p>
+</dialog>
+<dialog id="input" aria-labelledby="inputTitle">
+  <button class="close" data-close aria-label="Close / 关闭"><svg><use href="#close"/></svg></button>
+  <h2 id="inputTitle" data-zh="用你的数据检验">Test your own data</h2>
+  <p data-zh="选择 UTF-8 文件或粘贴表格。支持逗号、分号和制表符。所有数据仅在本机处理。">Choose a UTF-8 file or paste a table. Commas, semicolons and tabs are supported. Everything stays on this device.</p>
+  <div id="drop">
+    <input id="file" type="file" accept=".csv,.tsv,.txt,text/csv" hidden>
+    <button id="choose"><svg><use href="#upload"/></svg><span data-zh="选择文件">Choose file</span></button>
+    <span id="fileLabel"></span>
+  </div>
+  <textarea id="paste" rows="5" spellcheck="false" aria-label="CSV" placeholder="x,y&#10;1,2&#10;2,1"></textarea>
+  <div class="formRow">
+    <button id="tryCSV" class="link" data-zh="填入示例数据">Use sample CSV</button>
+    <label><input type="checkbox" id="header"><span data-zh="首行是列名">First row is a header</span></label>
+  </div>
+  <div id="columns" hidden>
+    <div class="fields"><label>X<select id="xcol"></select></label><label>Y<select id="ycol"></select></label></div>
+    <p id="records"></p>
+  </div>
+  <p class="note" data-zh="最多 8 MiB、10 万行、64 列、100 万个单元格。每个选中变量需有 2–40 个不同数值，最多 9 位小数。最适合离散评分或重复测量。">Up to 8 MiB, 100,000 observations, 64 columns and 1 million fields. Each selected axis needs 2–40 distinct values with up to 9 decimal places. Best for discrete ratings or repeated measurements.</p>
+  <p id="parseError" class="error" role="alert"></p>
+  <div class="actions"><button data-close data-zh="取消">Cancel</button><button id="run" class="primary" data-zh="计算精确极值">Find exact bounds</button></div>
+</dialog>
+<dialog id="editor" aria-labelledby="editorTitle">
+  <button class="close" data-close aria-label="Close / 关闭"><svg><use href="#close"/></svg></button>
+  <h2 id="editorTitle" data-zh="编辑散点">Edit visible dots</h2>
+  <p data-zh="点击切换位置。实心点至少出现一次，空位不允许出现。两轴各分值的总次数保持不变。">Toggle a cell. Each filled dot must occur at least once. Empty cells are forbidden. The total for every score stays fixed.</p>
+  <div class="scroll" id="dotGrid"></div>
+  <div id="live" role="status"></div>
+  <div class="actions"><button id="restore" data-zh="还原">Reset</button><button id="apply" class="primary" data-zh="应用组合">Apply changes</button></div>
+</dialog>
+<script src="engine.js"></script>
+<script src="data.js"></script>
+<script src="plot.js"></script>
+<script src="app.js"></script>
+<script src="dialogs.js"></script>
+</body>
+</html>
