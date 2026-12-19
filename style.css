@@ -67,6 +67,7 @@ canvas{display:block;width:100%;height:clamp(222px,27vw,323px);cursor:crosshair}
 .result{border-top:1px solid var(--edge);background:#151b25;padding:19px clamp(14px,2.55vw,31px);display:grid;grid-template-columns:1.65fr 1fr;align-items:center;gap:34px}
 .summary strong{font-size:18px;font-weight:620;letter-spacing:-.015em}
 .summary p{font-size:13px;margin-top:4px}
+#challenge{color:var(--a);font-size:13px;margin:5px -5px -5px;padding:4px;min-height:28px;white-space:normal;text-align:left}
 .scale{padding:15px 7px 0;min-width:0}
 .line{height:4px;background:#384150;border-radius:4px;position:relative}
 .line:before{content:"";position:absolute;left:50%;top:-6px;height:16px;border-left:1px dashed #8796a9}

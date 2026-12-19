@@ -53,7 +53,7 @@ const Lab = (() => {
       fixed ? tr(['One plot, ','one possible correlation.'],['同一张散点图，','唯一的相关系数。']) :
       tr(['One plot, ','how much can it hide?'],['同一张散点图，','能隐藏多大差异？']);
     get('headline').replaceChildren(start,node('em',end));
-    const demo=['full','band','line'].includes(state.kind);
+    const demo=['full','band','line','corner'].includes(state.kind);
     get('context').textContent=demo ?
       tr('Two listeners rate 125 audio clips. Both use each score from 1 to 5 exactly 25 times.',
         '两位听评员给 125 条音频打分。两人都把 1 到 5 分各用了 25 次。') :
@@ -94,6 +94,11 @@ const Lab = (() => {
       (i?'B':'A')+' · '+tr('Primal–dual gap','原始与对偶目标之差')+' = '+
       Pixels.dualGap(p,w,i ? 1 : -1)+' · r ≈ '+w.r)));
     get('custom').hidden=state.kind!=='custom';
+    const challenge=get('challenge');
+    challenge.hidden=!['full','band','corner'].includes(state.kind);
+    challenge.textContent=state.kind==='full' ? tr('Limit the score gap to 2 →','把评分差限制在 2 分以内 →') :
+      state.kind==='band' ? tr('What if we add just (1, 5)? →','只补上 (1, 5) 会怎样？ →') :
+      tr('Remove (1, 5) again →','再次移除 (1, 5) →');
     get('fileOption').hidden=!state.imported;
     get('sample').value=state.kind;
     get('sourceBtn').hidden=!state.input;
@@ -102,7 +107,7 @@ const Lab = (() => {
   function describe() {
     const {mode,layer}=state;
     const p=problem();
-    const axes=['full','band','line'].includes(state.kind)?
+    const axes=['full','band','line','corner'].includes(state.kind)?
       tr('X = Listener 1 · Y = Listener 2','横轴为甲，纵轴为乙'):'X / Y';
     let text='';
     if(probe){
@@ -155,6 +160,10 @@ const Lab = (() => {
     if(!get('tables').hidden)showTable();
   }
   all('[data-mode]').forEach(b=>b.onclick=()=>view(b.dataset.mode,true));
+  on('challenge',()=>{
+    const kind=state.kind==='band'?'corner':'band';
+    change(Pixels.example(kind),kind);
+  });
   get('sample').onchange=e=>{
     const kind=e.target.value;
     if(kind==='file')change(state.imported.problem,'file',state.imported.counts);

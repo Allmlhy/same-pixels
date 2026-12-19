@@ -47,6 +47,7 @@
         <select id="sample" aria-label="Example / 示例">
           <option value="full" data-zh="全部评分组合">All rating pairs</option>
           <option value="band" data-zh="分差最多 2 分">At most 2 apart</option>
+          <option value="corner" data-zh="补上一个角点">One extra dot</option>
           <option value="line" data-zh="全在对角线上">Perfect agreement</option>
           <option value="custom" id="custom" hidden disabled data-zh="自定义组合">Edited pairs</option>
           <option value="file" id="fileOption" hidden data-zh="我的 CSV">My CSV</option>
@@ -78,6 +79,7 @@
         <div class="summary" aria-live="polite">
           <strong id="finding"></strong>
           <p id="reason"></p>
+          <button id="challenge" class="link" hidden></button>
         </div>
         <div class="scale" id="scale" aria-label="Pearson r">
           <div class="line"><span id="extent"></span><i class="marker a" id="high"></i><i class="marker b" id="low"></i><i id="actual" hidden></i></div>
@@ -126,7 +128,7 @@
   <h3 data-zh="02　改变配对，保留两边的分数">02　Keep every score, change the pairing</h3>
   <p data-zh="我们固定两个变量各自每个取值的频数，以及出现过的坐标集合。重新配对，寻找能达到的最大和最小 Pearson 相关系数。两端之间的数值不一定都能达到。">Each variable keeps exactly the same values and frequencies. The occupied coordinates stay fixed too. We change who gets paired with whom to maximize and minimize Pearson’s r. Intermediate values may be unattainable.</p>
   <h3 data-zh="03　亲手测试">03　Challenge the result</h3>
-  <p data-zh="把示例切换到「分差最多 2 分」，或编辑散点。对自己的文件，导入 CSV 后选两列，检查原图掩盖了多少配对信息。">Try At most 2 apart, edit individual dots or import a CSV. Compare the original correlation with the extremes to see how much the opaque picture hides.</p>
+  <p data-zh="选择「分差最多 2 分」。此时所有配对都保持正相关。补上左上角 (1, 5) 这个位置，再看最低值。也可以导入自己的 CSV，查看真实相关系数与两个极值的差距。">Choose At most 2 apart. Every feasible pairing is positive. Now add just the upper-left location (1, 5) and watch the minimum. Try your own CSV to compare its correlation with both limits.</p>
   <p class="note" data-zh="这是重叠信息损失的检验。它不能还原未知数据、判断因果、评估显著性或识别学术不端。仅约束完全相同的坐标，不合并因分辨率有限而碰巧重叠的点。">This measures information lost to overplotting. It cannot recover unknown data or establish causation, significance or misconduct. Only identical coordinates are grouped. Accidental collisions at screen resolution stay separate constraints.</p>
 </dialog>
 <dialog id="input" aria-labelledby="inputTitle">

@@ -32,7 +32,8 @@ const Pixels = (() => {
   function example(kind = 'full') {
     const axis = ['1','2','3','4','5'].map(parse);
     const mask = axis.map((_,i) => axis.map((_,j) =>
-      kind === 'line' ? i === j : kind === 'band' ? Math.abs(i-j) <= 2 : true));
+      kind === 'line' ? i === j : kind === 'full' || Math.abs(i-j) <= 2));
+    if (kind==='corner') mask[0][4]=true;
     return {x:axis, y:axis.slice(), rows:Array(5).fill(25), cols:Array(5).fill(25), mask};
   }
 
