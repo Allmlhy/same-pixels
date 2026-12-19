@@ -91,7 +91,8 @@ const Lab = (() => {
     get('math').textContent=tr('The two score distributions fix the means and variances. Only the sum of X × Y changes. Integer min-cost flow minimizes this sum for B and its negative for A.',
       '各档频数固定时，均值和方差不变。只需要改变所有配对的 X × Y 之和。我们用整数最小费用流求出 B 的最小值，以及 A 的最大值。');
     get('certs').replaceChildren(...[max,min].map((w,i)=>node('div',
-      (i?'B':'A')+' · '+tr('Primal–dual gap = 0','原始与对偶目标之差 = 0')+' · r ≈ '+w.r)));
+      (i?'B':'A')+' · '+tr('Primal–dual gap','原始与对偶目标之差')+' = '+
+      Pixels.dualGap(p,w,i ? 1 : -1)+' · r ≈ '+w.r)));
     get('custom').hidden=state.kind!=='custom';
     get('fileOption').hidden=!state.imported;
     get('sample').value=state.kind;
@@ -234,13 +235,13 @@ const Lab = (() => {
     document.body.append(link);link.click();link.remove();
     setTimeout(()=>URL.revokeObjectURL(url),30000);
   }
-  function saveCSV(side){
-    const content=Data.toCSV(problem(),state.result[side].counts);
-    download(side+'imum.csv',new Blob([content],{type:'text/csv;charset=utf-8'}));
+  function save(name){
+    const type=name.endsWith('csv')?'text/csv;charset=utf-8':'application/json';
+    download(name,new Blob([Data.artifacts(state.result)[name]],{type}));
   }
-  on('saveMax',()=>saveCSV('max'));
-  on('saveMin',()=>saveCSV('min'));
-  on('saveProof',()=>download('proof.json',new Blob([JSON.stringify(state.result,null,2)],{type:'application/json'})));
+  on('saveMax',()=>save('maximum.csv'));
+  on('saveMin',()=>save('minimum.csv'));
+  on('saveProof',()=>save('proof.json'));
   on('png',()=>{
     const counts=currentCounts(), p=problem();
     const source=state.source;

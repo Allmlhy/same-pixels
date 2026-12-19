@@ -108,6 +108,14 @@ const Data = ((P) => {
     }));
     return lines.join('');
   }
-  return {readCSV, decode, guessHeader, fromRows, toCSV, MAX_BYTES};
+  // Getters let a browser save one file without expanding the other witness.
+  function artifacts(result){
+    return {
+      get 'minimum.csv'(){return toCSV(result.problem,result.min.counts);},
+      get 'maximum.csv'(){return toCSV(result.problem,result.max.counts);},
+      get 'proof.json'(){return JSON.stringify(result,null,2)+'\n';}
+    };
+  }
+  return {readCSV, decode, guessHeader, fromRows, toCSV, artifacts, MAX_BYTES};
 })(typeof module==='undefined' ? Pixels : require('./engine'));
 if (typeof module!=='undefined') module.exports=Data;

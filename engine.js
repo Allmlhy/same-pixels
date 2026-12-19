@@ -150,6 +150,24 @@ const Pixels = (() => {
     return {counts, u, v, ...stats(p,counts)};
   }
 
+  // Cost of the actual allocation minus its certified lower bound (signed objective).
+  function dualGap(p,w,sign) {
+    const costs=BigInt(sign);
+    let bound=0n;
+    const demand=p.cols.slice();
+    for(let i=0;i<p.x.length;i++) {
+      let left=p.rows[i];
+      for(let j=0;j<p.y.length;j++) if(p.mask[i][j]){
+        left--;
+        demand[j]--;
+        bound+=costs*BigInt(p.x[i])*BigInt(p.y[j]);
+      }
+      bound+=BigInt(left)*BigInt(w.u[i]);
+    }
+    demand.forEach((d,j)=>{bound+=BigInt(d)*BigInt(w.v[j]);});
+    return costs*BigInt(w.cost)-bound;
+  }
+
   // Verify a proof in O(rows * columns), without consulting a solver or the other bound.
   function certify(result) {
     const {problem:p, min, max} = result;
@@ -174,6 +192,7 @@ const Pixels = (() => {
       check(columns.every((k,j) => k === p.cols[j]));
       const s = stats(p, counts);
       check(Object.keys(s).every(k => s[k] === w[k]));
+      check(dualGap(p,w,sign)===0n);
     }
     check(BigInt(min.numerator) <= BigInt(max.numerator));
     return true;
@@ -196,6 +215,6 @@ const Pixels = (() => {
     return 'touches';
   }
 
-  return {parse, decimal, analyze, example, stats, certify, verdict, MAX_LEVELS, MAX_N};
+  return {parse, decimal, analyze, example, stats, certify, verdict, dualGap, MAX_LEVELS, MAX_N};
 })();
 if (typeof module !== 'undefined') module.exports = Pixels;
