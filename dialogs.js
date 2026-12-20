@@ -127,6 +127,7 @@
     }
   }
   on('import',open);
+  on('takeFile',open);
   on('choose',()=>{file.value='';file.click();});
   file.onchange=()=>loadFile(file.files[0]);
   dialog.onclose=()=>{invalidate();paste.value='';file.value='';};
@@ -168,6 +169,7 @@
       get('fileOption').hidden=false;
       get('sample').value='file';
       dialog.close();
+      Lab.openAnalysis();
     }catch(e){
       get('parseError').textContent=message(e);
     }

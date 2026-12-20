@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
   <meta name="description" content="Explore hidden correlations in a scatterplot. Find exact Pearson bounds, download both datasets and verify a mathematical proof. Runs locally.">
-  <title>Same Pixels · The overplotting experiment</title>
+  <title>Same Pixels · What can four dots hide?</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23151c29'/%3E%3Cg fill='%2380aaff'%3E%3Ccircle cx='7' cy='25' r='4'/%3E%3Ccircle cx='25' cy='7' r='4'/%3E%3C/g%3E%3Cg fill='%23ff9779'%3E%3Ccircle cx='7' cy='7' r='4'/%3E%3Ccircle cx='25' cy='25' r='4'/%3E%3C/g%3E%3Ccircle cx='16' cy='16' r='4' fill='white'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="style.css">
 </head>
@@ -19,16 +19,23 @@
   <symbol viewBox="0 0 24 24" id="close"><path d="m5 5 14 14M5 19 19 5"/></symbol>
   <symbol viewBox="0 0 24 24" id="table"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></symbol>
   <symbol viewBox="0 0 24 24" id="chev"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol viewBox="0 0 24 24" id="flipIcon"><path d="M3 7h17l-4-4M21 17H4l4 4"/></symbol>
+  <symbol viewBox="0 0 24 24" id="arrow"><path d="M4 12h16m-6-6 6 6-6 6"/></symbol>
+  <symbol viewBox="0 0 24 24" id="trend"><path d="m2 18 7-7 4 4L22 6m-7 0h7v7"/></symbol>
 </svg>
 <div class="wrap">
   <header>
-    <div class="brand">
+    <a href="#demo" class="brand">
       <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true">
         <g fill="var(--a)"><circle cx="5" cy="27" r="4.5"/><circle cx="27" cy="5" r="4.5"/></g>
         <g fill="var(--b)"><circle cx="5" cy="5" r="4.5"/><circle cx="27" cy="27" r="4.5"/></g>
         <circle fill="currentColor" cx="16" cy="16" r="4.5"/>
       </svg>
       <b>Same <i>Pixels</i></b>
+    </a>
+    <div class="screenNav">
+      <a href="#demo" id="demoLink" data-zh="互动演示" aria-current="page">Experiment</a>
+      <a href="#analysis" id="analysisLink" data-zh="数据分析">Analyzer</a>
     </div>
     <nav>
       <button id="about" class="link" data-zh="原理">How it works</button>
@@ -38,6 +45,85 @@
   </header>
   <main>
     <noscript>Please enable JavaScript to compute the two datasets.</noscript>
+    <section id="experiment" aria-labelledby="experimentTitle">
+      <div class="lead">
+        <h1 id="experimentTitle"><span data-zh="同样四个点，">Same four dots. </span><em data-zh="相反的相关性。">Opposite correlations.</em></h1>
+        <p data-zh="两人给同一批 20 段音频打分，各打了 10 次 1 分和 10 次 5 分。评分相同的音频会叠成一个点。">Two listeners rate the same 20 clips. Each gives 10 low scores (1) and 10 high scores (5). Identical pairs overlap.</p>
+      </div>
+      <div class="experimentBoard">
+        <div class="comparison">
+          <div class="diagram">
+            <div class="diagramTop">
+              <h2 data-zh="普通散点图">What you see</h2>
+              <span class="integrity"><svg aria-hidden="true"><use href="#check"/></svg><span id="noChange"></span></span>
+            </div>
+            <div class="diagramFace" role="img" id="opaque">
+              <div class="diagramY" data-zh="听评员乙">Listener 2</div>
+              <div class="plane">
+                <span class="yTop">5</span><span class="yLow">1</span>
+                <span class="xLeft">1</span><span class="xRight">5</span>
+                <div class="stars" aria-hidden="true">
+                  <i class="star tl"></i><i class="star tr"></i><i class="star bl"></i><i class="star br"></i>
+                </div>
+              </div>
+              <div class="diagramX" data-zh="听评员甲">Listener 1</div>
+            </div>
+            <div class="diagramNote"><i class="dotKey"></i><span data-zh="4 个可见坐标">4 visible dots</span></div>
+          </div>
+          <div class="through" aria-hidden="true"><svg><use href="#arrow"/></svg></div>
+          <div class="diagram expanded">
+            <div class="diagramTop">
+              <h2 data-zh="展开重叠点">What's hidden</h2>
+              <span class="unit" data-zh="每个点代表 1 段音频">1 dot per clip</span>
+            </div>
+            <div class="diagramFace" role="img" id="unfolded">
+              <div class="diagramY" data-zh="听评员乙">Listener 2</div>
+              <div class="plane">
+                <span class="yTop">5</span><span class="yLow">1</span>
+                <span class="xLeft">1</span><span class="xRight">5</span>
+                <div class="stars" id="clips" aria-hidden="true"></div>
+                <span class="multiplicity tl diff" id="count15"></span>
+                <span class="multiplicity tr match" id="count55"></span>
+                <span class="multiplicity bl match" id="count11"></span>
+                <span class="multiplicity br diff" id="count51"></span>
+              </div>
+              <div class="diagramX" data-zh="听评员甲">Listener 1</div>
+            </div>
+            <div class="diagramNote">
+              <span class="match"><i class="dotKey"></i><span id="sameCount"></span></span>
+              <span class="diff"><i class="dotKey"></i><span id="otherCount"></span></span>
+            </div>
+          </div>
+        </div>
+        <div class="interactive">
+          <div class="reading" aria-live="polite" aria-atomic="true">
+            <div class="metric"><i>r</i><small>=</small><span id="liveR"></span></div>
+            <div class="direction"><svg aria-hidden="true"><use href="#trend"/></svg><span id="correlation"></span></div>
+          </div>
+          <div class="scrubber">
+            <label for="matches"><span data-zh="拖动改变同分次数">Drag to change how often they agree</span><output id="score" for="matches" aria-hidden="true"></output></label>
+            <div class="rail" id="rail">
+              <div class="spectrum" aria-hidden="true"></div>
+              <div class="grip" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m9 8-4 4 4 4m6-8 4 4-4 4"/></svg></div>
+              <input type="range" step="2" min="2" max="18" value="18" id="matches">
+            </div>
+            <div class="stops" aria-hidden="true"><span data-zh="2 段同分">2 matches</span><span data-zh="10 段">10</span><span data-zh="18 段同分">18 matches</span></div>
+          </div>
+          <button id="flip"><svg aria-hidden="true"><use href="#flipIcon"/></svg><span id="flipText"></span></button>
+        </div>
+      </div>
+      <div class="handoff">
+        <div>
+          <h2 data-zh="你的散点图会隐藏相反的结论吗？">Could your scatterplot hide the opposite result?</h2>
+          <p data-zh="导入两列评分，算出相同坐标和评分分布下相关系数的上下限。导出频数图，让重叠的数据看得见。">Find the lowest and highest correlations that fit the same dots and score totals. Export a chart that shows the hidden counts.</p>
+        </div>
+        <div class="takeActions">
+          <button id="takeExample"><span data-zh="分析这 20 段">Analyze these 20 clips</span><svg aria-hidden="true"><use href="#arrow"/></svg></button>
+          <button class="primary" id="takeFile"><svg aria-hidden="true"><use href="#upload"/></svg><span data-zh="检验我的 CSV">Test my CSV</span></button>
+        </div>
+      </div>
+    </section>
+    <section id="analyzer" hidden aria-labelledby="headline">
     <section class="intro">
       <h1 id="headline"></h1>
       <p id="context"></p>
@@ -45,6 +131,7 @@
     <div class="tools">
       <div class="left">
         <select id="sample" aria-label="Example / 示例">
+          <option value="clips" data-zh="20 段音频 · 滑块实验">20-clip experiment</option>
           <option value="full" data-zh="全部评分组合">All rating pairs</option>
           <option value="band" data-zh="分差最多 2 分">At most 2 apart</option>
           <option value="corner" data-zh="补上一个角点">One extra dot</option>
@@ -117,6 +204,7 @@
       </div>
     </details>
     <p class="notice" id="status" role="status"></p>
+    </section>
   </main>
   <footer><span data-zh="仅在本机计算 · 数据不上传">Local computation · No data uploads</span><span>Code Olympics 2026　/　Precision</span></footer>
 </div>
@@ -124,11 +212,11 @@
   <button class="close" data-close aria-label="Close / 关闭"><svg><use href="#close"/></svg></button>
   <h2 id="howTitle" data-zh="为什么图形相同，结论却相反？">How can identical plots disagree?</h2>
   <h3 data-zh="01　一个点，可能是很多条记录">01　One dot can hide many observations</h3>
-  <p data-zh="在原始散点图中，同一坐标出现 1 次和 21 次的效果完全相同。选择「展开重叠点」查看每个位置的样本，或切换「显示频数」核对数字。">One opaque dot looks the same whether it was drawn once or 21 times. Choose Reveal overlaps to see the observations, or Counts to read the frequencies.</p>
+  <p data-zh="首页的 20 段音频只有 4 种评分组合。同一坐标出现 1 次和 9 次看起来一样。拖动滑块，观察同分次数从 18 次变成 2 次时，右图如何变化。左图的四个点保持不变。">The 20 clips have just four score pairs. One opaque dot looks the same whether drawn once or nine times. Drag from 18 matches to 2. The four visible dots stay put while the correlation flips.</p>
   <h3 data-zh="02　改变配对，保留两边的分数">02　Keep every score, change the pairing</h3>
   <p data-zh="我们固定两个变量各自每个取值的频数，以及出现过的坐标集合。重新配对，寻找能达到的最大和最小 Pearson 相关系数。两端之间的数值不一定都能达到。">Each variable keeps exactly the same values and frequencies. The occupied coordinates stay fixed too. We change who gets paired with whom to maximize and minimize Pearson’s r. Intermediate values may be unattainable.</p>
   <h3 data-zh="03　亲手测试">03　Challenge the result</h3>
-  <p data-zh="选择「分差最多 2 分」。此时所有配对都保持正相关。补上左上角 (1, 5) 这个位置，再看最低值。也可以导入自己的 CSV，查看真实相关系数与两个极值的差距。">Choose At most 2 apart. Every feasible pairing is positive. Now add just the upper-left location (1, 5) and watch the minimum. Try your own CSV to compare its correlation with both limits.</p>
+  <p data-zh="点击「分析这 20 段」或导入自己的 CSV。白色菱形代表输入数据的相关系数。A 和 B 是两种可行的极端情况。如果两端一正一负，只看散点图就无法判断相关方向。展示每个位置的频数，可以让读者分辨这些情况。">Select Analyze these 20 clips or import a CSV. The white diamond marks the input correlation. A and B show the extremes. If they have opposite signs, the dots alone cannot tell you the direction. Show counts to make the difference visible.</p>
   <p class="note" data-zh="这是重叠信息损失的检验。它不能还原未知数据、判断因果、评估显著性或识别学术不端。仅约束完全相同的坐标，不合并因分辨率有限而碰巧重叠的点。">This measures information lost to overplotting. It cannot recover unknown data or establish causation, significance or misconduct. Only identical coordinates are grouped. Accidental collisions at screen resolution stay separate constraints.</p>
 </dialog>
 <dialog id="input" aria-labelledby="inputTitle">
@@ -164,6 +252,7 @@
 <script src="engine.js"></script>
 <script src="data.js"></script>
 <script src="plot.js"></script>
+<script src="experiment.js"></script>
 <script src="app.js"></script>
 <script src="dialogs.js"></script>
 </body>

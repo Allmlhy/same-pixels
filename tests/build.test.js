@@ -10,7 +10,7 @@ test('offline build contains every script and referenced control exactly once',(
   assert.equal(ids.length,new Set(ids).size);
   for (const [,id] of html.matchAll(/(?<!\.)\b(?:get|on)\('([\w-]+)'/g))assert.ok(ids.includes(id),id);
   const scripts=[...html.matchAll(/<script>([\s\S]+?)<\/script>/g)];
-  assert.equal(scripts.length,5);
+  assert.equal(scripts.length,6);
   for(const [,source] of scripts)assert.doesNotThrow(()=>new Script(source));
   assert.equal(build(),html);
 });

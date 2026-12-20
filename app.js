@@ -24,19 +24,90 @@ const Lab = (() => {
     const result=Pixels.analyze(p);
     const layer=Plotter.layers(result);
     if(layer.diff!==0)throw new Error('pixels');
-    Object.assign(state,{result,layer,kind,input,source:'max'});
+    Object.assign(state,{result,layer,kind,input,source:input?'source':'max'});
     get('status').textContent='';
     get('tables').hidden=true;
     get('tablesBtn').setAttribute('aria-expanded','false');
     render();
   }
+
+  const matches=get('matches');
+  const clipDots=Array.from({length:20},()=>node('i'));
+  get('clips').replaceChildren(...clipDots);
+  let current;
+  function refreshExperiment(){
+    const n=matches.valueAsNumber;
+    current=Experiment.frame(n);
+    const {r,counts,difference}=current;
+    const board=get('experiment');
+    board.dataset.sign=r>0?'positive':r<0?'negative':'zero';
+    get('liveR').textContent=(r>0?'+':r<0?'−':'')+Math.abs(r).toFixed(2);
+    get('correlation').textContent=r>0?tr('Positive correlation','正相关'):
+      r<0?tr('Negative correlation','负相关'):tr('Zero correlation','零相关');
+    get('sameCount').textContent=tr(n+' match',n+' 段同分');
+    get('otherCount').textContent=tr((20-n)+' differ',(20-n)+' 段异分');
+    get('score').value=n+' / 20';
+    matches.setAttribute('aria-valuetext',tr(n+' of 20 clips get the same score','20 段中有 '+n+' 段同分'));
+    get('rail').style.setProperty('--position',(n-2)/16);
+    get('noChange').textContent=tr(difference+' pixels changed',difference+' 个像素改变');
+    get('flipText').textContent=tr(r===0?'Try ':'Flip to ',r===0?'试试 ':'翻转到 ')+(r>0?'−0.80':'+0.80');
+    get('opaque').setAttribute('aria-label',tr('Four dots at (1,1), (1,5), (5,1) and (5,5).',
+      '四个点分别位于 (1,1)、(1,5)、(5,1) 和 (5,5)。'));
+    get('unfolded').setAttribute('aria-label',tr(
+      'Number of clips for each matching pair, '+counts[0][0]+'. For each differing pair, '+counts[0][1]+'.',
+      '都打 1 分和都打 5 分各有 '+counts[0][0]+' 段。两种不同分的组合各有 '+counts[0][1]+' 段。'));
+    get('count11').textContent='×'+counts[0][0];
+    get('count15').textContent='×'+counts[0][1];
+    get('count51').textContent='×'+counts[1][0];
+    get('count55').textContent='×'+counts[1][1];
+    current.clips.forEach(({x,y,dx,dy},i)=>{
+      const dot=clipDots[i];
+      dot.className='clip '+(x===y?'match':'diff');
+      dot.style.left=x?'75%':'25%';
+      dot.style.top=y?'25%':'75%';
+      dot.style.transform='translate(-50%, -50%) translate('+dx+'em,'+dy+'em)';
+    });
+  }
+  matches.addEventListener('input',refreshExperiment);
+  on('flip',()=>{
+    matches.value=current.r>0?'2':'18';
+    refreshExperiment();
+  });
+
+  function loadExperiment(){
+    state.mode='split';
+    change(current.problem,'clips',current.counts);
+  }
+  function openAnalysis(){
+    if(location.hash!=='#analysis')location.hash='analysis';
+    else window.scrollTo(0,0);
+  }
+  on('takeExample',()=>{
+    loadExperiment();
+    openAnalysis();
+  });
+  function route(){
+    const analyzing=location.hash==='#analysis';
+    get('experiment').hidden=analyzing;
+    get('analyzer').hidden=!analyzing;
+    get('analysisLink').setAttribute('aria-current',analyzing?'page':'false');
+    get('demoLink').setAttribute('aria-current',analyzing?'false':'page');
+    if(analyzing){
+      if(!state.result || (state.kind==='clips' && state.input!==current.counts))loadExperiment();
+      else view(state.mode);
+    }
+    window.scrollTo(0,0);
+  }
+  window.addEventListener('hashchange',route);
+
   function translate() {
     document.documentElement.lang=chinese?'zh-CN':'en';
     all('[data-zh]').forEach(el=>{
       if(!el.hasAttribute('data-en'))el.dataset.en=el.textContent;
       el.textContent=tr(el.dataset.en,el.dataset.zh);
     });
-    render();
+    refreshExperiment();
+    if(state.result)render();
   }
   on('language',()=>{chinese=!chinese;translate();});
   on('about',()=>get('how').showModal());
@@ -54,7 +125,9 @@ const Lab = (() => {
       tr(['One plot, ','how much can it hide?'],['同一张散点图，','能隐藏多大差异？']);
     get('headline').replaceChildren(start,node('em',end));
     const demo=['full','band','line','corner'].includes(state.kind);
-    get('context').textContent=demo ?
+    get('context').textContent=state.kind==='clips' ?
+      tr('Your 20 clips · '+(state.input[0][0]+state.input[1][1])+' matching scores. A and B show the strongest possible correlations in each direction.',
+        '刚才的 20 段音频中有 '+(state.input[0][0]+state.input[1][1])+' 段同分。A 和 B 是同一张图能达到的最高和最低相关系数。') : demo ?
       tr('Two listeners rate 125 audio clips. Both use each score from 1 to 5 exactly 25 times.',
         '两位听评员给 125 条音频打分。两人都把 1 到 5 分各用了 25 次。') :
       tr(n+' observations · '+p.x.length+' X values · '+p.y.length+' Y values · '+occupied+' distinct pairs',
@@ -95,8 +168,9 @@ const Lab = (() => {
       Pixels.dualGap(p,w,i ? 1 : -1)+' · r ≈ '+w.r)));
     get('custom').hidden=state.kind!=='custom';
     const challenge=get('challenge');
-    challenge.hidden=!['full','band','corner'].includes(state.kind);
-    challenge.textContent=state.kind==='full' ? tr('Limit the score gap to 2 →','把评分差限制在 2 分以内 →') :
+    challenge.hidden=!['full','band','corner','clips'].includes(state.kind);
+    challenge.textContent=state.kind==='clips' ? tr('Try the 125-clip example →','试试 125 段音频的例子 →') :
+      state.kind==='full' ? tr('Limit the score gap to 2 →','把评分差限制在 2 分以内 →') :
       state.kind==='band' ? tr('What if we add just (1, 5)? →','只补上 (1, 5) 会怎样？ →') :
       tr('Remove (1, 5) again →','再次移除 (1, 5) →');
     get('fileOption').hidden=!state.imported;
@@ -107,7 +181,7 @@ const Lab = (() => {
   function describe() {
     const {mode,layer}=state;
     const p=problem();
-    const axes=['full','band','line','corner'].includes(state.kind)?
+    const axes=['full','band','line','corner','clips'].includes(state.kind)?
       tr('X = Listener 1 · Y = Listener 2','横轴为甲，纵轴为乙'):'X / Y';
     let text='';
     if(probe){
@@ -161,12 +235,13 @@ const Lab = (() => {
   }
   all('[data-mode]').forEach(b=>b.onclick=()=>view(b.dataset.mode,true));
   on('challenge',()=>{
-    const kind=state.kind==='band'?'corner':'band';
+    const kind=state.kind==='clips'?'full':state.kind==='band'?'corner':'band';
     change(Pixels.example(kind),kind);
   });
   get('sample').onchange=e=>{
     const kind=e.target.value;
-    if(kind==='file')change(state.imported.problem,'file',state.imported.counts);
+    if(kind==='clips')loadExperiment();
+    else if(kind==='file')change(state.imported.problem,'file',state.imported.counts);
     else change(Pixels.example(kind),kind);
   };
   function pointAt(next){
@@ -266,8 +341,8 @@ const Lab = (() => {
     });
   });
 
-  change(Pixels.example(),'full');
   translate();
-  new ResizeObserver(()=>paint()).observe(plots[0]);
-  return {get, on, tr, node, formatted, change, matrix, problem, state};
+  route();
+  new ResizeObserver(()=>{if(state.result)paint();}).observe(plots[0]);
+  return {get, on, tr, node, formatted, change, matrix, problem, state, openAnalysis};
 })();
