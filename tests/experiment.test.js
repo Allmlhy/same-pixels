@@ -6,6 +6,14 @@ const P = require('../engine');
 const Plot = require('../plot');
 const Experiment = require('../experiment');
 
+test('the downloadable example reproduces all twenty initial score pairs in order', () => {
+  const path = require('node:path').join(__dirname,'../examples/20-clips.csv');
+  const rows = D.readCSV(require('node:fs').readFileSync(path,'utf8'));
+  const initial = Experiment.frame(18);
+  assert.deepEqual(rows.slice(1),initial.clips.map(({x,y})=>[x,y].map(v=>v?'5':'1')));
+  assert.deepEqual(D.fromRows(rows,0,1,true), {problem:initial.problem,counts:initial.counts});
+});
+
 test('all nine slider settings preserve the actual image, scores and exact bounds', () => {
   let opaque;
   for (let matches = 2; matches <= 18; matches += 2) {

@@ -1,14 +1,12 @@
 # Same Pixels
 
-**An opaque scatterplot can hide a correlation of either +0.800 or −0.800. Which conclusions survive every possible pairing?**
+**Four dots. Twenty audio clips. How can the correlation flip from +0.80 to −0.80 without changing a single pixel?**
 
 Code Olympics Winter Championship 2026 · **Precision** · English / 中文
 
-Two listeners rate 125 audio clips. Each listener uses each score from 1 through 5 exactly 25 times. Both datasets below put a dot at precisely the same 25 coordinates. Only the number of observations behind each dot changes.
+Two listeners each give ten low scores and ten high scores. In the opening experiment they agree on 18 of 20 clips. Press **Flip to −0.80** and they agree on only two. Repeated score pairs stack into one opaque dot, hiding the difference.
 
-![Two identical plots reveal clusters with opposite correlations.](docs/reveal.svg)
-
-Same Pixels finds the lowest and highest possible Pearson correlations under that information loss. It produces the two actual datasets and an independently checkable proof. It runs locally without accounts, models, uploads or dependencies.
+Before publishing a scatterplot, check whether the dots and both score distributions determine the direction of the relationship. Same Pixels finds the exact lowest and highest Pearson correlations, exports two datasets that attain them, and provides an independently checkable proof. Use the count plot to show readers what the dots hide. All computations run locally.
 
 ## Run it
 
@@ -26,14 +24,21 @@ Node runs the JavaScript tests even without Python. The independent Python check
 
 ## A 30-second challenge
 
-1. Select **Reveal overlaps**. Every diagonal stack on the left contains 21 clips. The right side stacks those observations in the opposite direction.
-2. Click **Limit the score gap to 2**. The new pattern excludes six coordinates. Now even the lowest possible correlation is +0.280.
-3. Click **What if we add just (1, 5)?**. One extra *occupied location* lets the minimum fall to −0.416. The number of observations remains 125. The score distributions stay fixed.
-4. Try **Edit dots**. Clear a whole row. The problem becomes infeasible because that score must still appear 25 times. Reset, or try a different pattern.
-5. Choose **Import CSV** and try [a small, irregularly spaced example](examples/ratings.csv), or your own two variables. The diamond marks the observed r. View the input counts under **Inspect data** and export a frequency plot for clearer reporting.
+1. Watch the **left** plot and press **Flip to −0.80**. The four dots stay put. On the right the stacks swap places. Drag to ten matches for zero correlation. [The opening 20 rows](examples/20-clips.csv) reproduce the initial +0.80 setting.
+2. Select **Analyze these 20 clips**. The white diamond marks the current slider setting. A and B are the two extremes under the same constraints. **Inspect data** shows the underlying table.
+3. Click **Test my CSV** on the experiment or **Import CSV** in the header. Try [the second sample](examples/ratings.csv) or your own two discrete variables. You can export the actual input counts as a PNG.
+
+## A harder case
+
+In the analyzer, choose **All rating pairs** or click **Try the 125-clip example**. Two listeners now use each score from 1 to 5 exactly 25 times. Select **Reveal overlaps** to see how 125 clips fit behind 25 dots.
+
+![Two identical plots reveal clusters with opposite correlations.](docs/reveal.svg)
+
+Click **Limit the score gap to 2**. Even the lowest possible correlation is positive. Select **What if we add just (1, 5)?**. One more occupied coordinate lets the minimum fall below zero. Try **Edit dots** and clear a whole row. The mask is infeasible because that score must still appear 25 times.
 
 | Example | Occupied pairs | Minimum r | Maximum r |
 |---|---:|---:|---:|
+| 20-clip experiment | 4 | −0.800 | +0.800 |
 | All rating pairs | 25 | −0.800 | +0.800 |
 | At most 2 apart | 19 | +0.280 | +0.936 |
 | One extra dot | 20 | −0.416 | +0.896 |
@@ -54,6 +59,9 @@ The independent verifier reads the proof, checks both witnesses, all margins, ev
 For a completely headless reproduction, use a **new** output folder for each command. The CLI writes the same three files and two PGM images containing the actual 720 × 420 binary dot layers. The two images have identical bytes.
 
 ```sh
+node audit.js examples/20-clips.csv audit-clips --header 1 2
+python verify.py audit-clips/proof.json --source examples/20-clips.csv --header --max-csv audit-clips/maximum.csv --min-csv audit-clips/minimum.csv
+
 node audit.js --demo audit-full
 python verify.py audit-full/proof.json --max-csv audit-full/maximum.csv --min-csv audit-full/minimum.csv
 
@@ -90,6 +98,6 @@ The suite enumerates every seven-observation 2 × 3 table with positive margins.
 
 ## Design and AI disclosure
 
-The browser and Node share the same [integer engine](engine.js), [CSV code](data.js) and [raster model](plot.js). [The checker](verify.py) uses independent integer arithmetic and a different formula for centering. [The packager](build.js) only inlines local sources.
+The browser and Node share the same [integer engine](engine.js), [CSV code](data.js) and [raster model](plot.js). The [slider](experiment.js) pairs 20 individual scores at each of nine positions. [Tests](tests/experiment.test.js) check each setting against the exact solver and compare all 302,400 opaque pixels. [The checker](verify.py) uses independent integer arithmetic and a different formula for centering. [The packager](build.js) only inlines local sources.
 
 OpenAI Codex assisted substantially with ideation, design, algorithm implementation, interface code, tests, verification and documentation. The entrant selected the project and approved the prototype. No AI service is called at runtime. The work uses standard mathematical methods, including minimum-cost flow and linear programming duality. The contribution is the interactive audit with attainable, portable counterexamples and checkable bounds.

@@ -43,6 +43,18 @@ The JSON format `same-pixels/v1` stores the decimal scale, sorted integer tick s
 
 ## The opening example
 
+Each listener gives ten 1s and ten 5s. If k clips have the pair (1,1), both row and column totals force the table below.
+
+```text
+          y=1    y=5
+x=1        k     10−k
+x=5       10−k    k
+```
+
+All four locations must remain occupied, so k runs from 1 through 9. There are 2k matching clips. After centering the scores at 3, a match contributes 4 to the cross-product sum and a mismatch contributes −4. Both centered sums of squares are 80. Therefore r = (2k − 10)/10. This explains all nine slider positions. The app computes r from the 20 observations using the general statistics routine.
+
+## The 125-clip example
+
 All 25 pairs appear once, leaving 20 units at every level. The 25 mandatory pairs contribute zero centered cross-product. The extra 100 observations on the diagonal contribute 20 × (4 + 1 + 0 + 1 + 4) = 200. Reversing that diagonal gives −200. Each centered sum of squares is 250, so r reaches ±0.8.
 
 For the band excluding differences above two, the 19 mandatory points contribute 32 to the sum of squared differences. The maximum correlation puts all extra points on the diagonal, giving 1 − 32/500 = 0.936. The minimum reaches 1 − 360/500 = 0.280. Its lower-bound certificate verifies that no smaller value is possible. Allowing one more occupied corner (1, 5) changes the support and gives [−0.416, +0.896]. The two sides of every comparison still share their support.
